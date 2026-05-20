@@ -1,0 +1,1764 @@
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Main</title>
+  <style>
+    body { margin: 0; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/ammo-node@1.0.0/ammo.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script>
+    const edgeTable = [
+      0x0  , 0x109, 0x203, 0x30a, 0x406, 0x50f, 0x605, 0x70c,
+      0x80c, 0x905, 0xa0f, 0xb06, 0xc0a, 0xd03, 0xe09, 0xf00,
+      0x190, 0x99 , 0x393, 0x29a, 0x596, 0x49f, 0x795, 0x69c,
+      0x99c, 0x895, 0xb9f, 0xa96, 0xd9a, 0xc93, 0xf99, 0xe90,
+      0x230, 0x339, 0x33 , 0x13a, 0x636, 0x73f, 0x435, 0x53c,
+      0xa3c, 0xb35, 0x83f, 0x936, 0xe3a, 0xf33, 0xc39, 0xd30,
+      0x3a0, 0x2a9, 0x1a3, 0xaa , 0x7a6, 0x6af, 0x5a5, 0x4ac,
+      0xbac, 0xaa5, 0x9af, 0x8a6, 0xfaa, 0xea3, 0xda9, 0xca0,
+      0x460, 0x569, 0x663, 0x76a, 0x66 , 0x16f, 0x265, 0x36c,
+      0xc6c, 0xd65, 0xe6f, 0xf66, 0x86a, 0x963, 0xa69, 0xb60,
+      0x5f0, 0x4f9, 0x7f3, 0x6fa, 0x1f6, 0xff , 0x3f5, 0x2fc,
+      0xdfc, 0xcf5, 0xfff, 0xef6, 0x9fa, 0x8f3, 0xbf9, 0xaf0,
+      0x650, 0x759, 0x453, 0x55a, 0x256, 0x35f, 0x55 , 0x15c,
+      0xe5c, 0xf55, 0xc5f, 0xd56, 0xa5a, 0xb53, 0x859, 0x950,
+      0x7c0, 0x6c9, 0x5c3, 0x4ca, 0x3c6, 0x2cf, 0x1c5, 0xcc ,
+      0xfcc, 0xec5, 0xdcf, 0xcc6, 0xbca, 0xac3, 0x9c9, 0x8c0,
+      0x8c0, 0x9c9, 0xac3, 0xbca, 0xcc6, 0xdcf, 0xec5, 0xfcc,
+      0xcc , 0x1c5, 0x2cf, 0x3c6, 0x4ca, 0x5c3, 0x6c9, 0x7c0,
+      0x950, 0x859, 0xb53, 0xa5a, 0xd56, 0xc5f, 0xf55, 0xe5c,
+      0x15c, 0x55 , 0x35f, 0x256, 0x55a, 0x453, 0x759, 0x650,
+      0xaf0, 0xbf9, 0x8f3, 0x9fa, 0xef6, 0xfff, 0xcf5, 0xdfc,
+      0x2fc, 0x3f5, 0xff , 0x1f6, 0x6fa, 0x7f3, 0x4f9, 0x5f0,
+      0xb60, 0xa69, 0x963, 0x86a, 0xf66, 0xe6f, 0xd65, 0xc6c,
+      0x36c, 0x265, 0x16f, 0x66 , 0x76a, 0x663, 0x569, 0x460,
+      0xca0, 0xda9, 0xea3, 0xfaa, 0x8a6, 0x9af, 0xaa5, 0xbac,
+      0x4ac, 0x5a5, 0x6af, 0x7a6, 0xaa , 0x1a3, 0x2a9, 0x3a0,
+      0xd30, 0xc39, 0xf33, 0xe3a, 0x936, 0x83f, 0xb35, 0xa3c,
+      0x53c, 0x435, 0x73f, 0x636, 0x13a, 0x33 , 0x339, 0x230,
+      0xe90, 0xf99, 0xc93, 0xd9a, 0xa96, 0xb9f, 0x895, 0x99c,
+      0x69c, 0x795, 0x49f, 0x596, 0x29a, 0x393, 0x99 , 0x190,
+      0xf00, 0xe09, 0xd03, 0xc0a, 0xb06, 0xa0f, 0x905, 0x80c,
+      0x70c, 0x605, 0x50f, 0x406, 0x30a, 0x203, 0x109, 0x0
+    ];
+
+    // Таблица треугольников Marching Cubes (для построения полигонов)
+      const triTable = [
+    [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [0, 8, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [0, 1, 9, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [1, 8, 3, 9, 8, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [1, 2, 10, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [0, 8, 3, 1, 2, 10, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [9, 2, 10, 0, 2, 9, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [2, 8, 3, 2, 10, 8, 10, 9, 8, -1, -1, -1, -1, -1, -1, -1],
+    [3, 11, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [0, 11, 2, 8, 11, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [1, 9, 0, 2, 3, 11, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [1, 11, 2, 1, 9, 11, 9, 8, 11, -1, -1, -1, -1, -1, -1, -1],
+    [3, 10, 1, 11, 10, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [0, 10, 1, 0, 8, 10, 8, 11, 10, -1, -1, -1, -1, -1, -1, -1],
+    [3, 9, 0, 3, 11, 9, 11, 10, 9, -1, -1, -1, -1, -1, -1, -1],
+    [9, 8, 10, 10, 8, 11, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [4, 7, 8, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [4, 3, 0, 7, 3, 4, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [0, 1, 9, 8, 4, 7, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [4, 1, 9, 4, 7, 1, 7, 3, 1, -1, -1, -1, -1, -1, -1, -1],
+    [1, 2, 10, 8, 4, 7, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [3, 4, 7, 3, 0, 4, 1, 2, 10, -1, -1, -1, -1, -1, -1, -1],
+    [9, 2, 10, 9, 0, 2, 8, 4, 7, -1, -1, -1, -1, -1, -1, -1],
+    [2, 10, 9, 2, 9, 7, 2, 7, 3, 7, 9, 4, -1, -1, -1, -1],
+    [8, 4, 7, 3, 11, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [11, 4, 7, 11, 2, 4, 2, 0, 4, -1, -1, -1, -1, -1, -1, -1],
+    [9, 0, 1, 8, 4, 7, 2, 3, 11, -1, -1, -1, -1, -1, -1, -1],
+    [4, 7, 11, 9, 4, 11, 9, 11, 2, 9, 2, 1, -1, -1, -1, -1],
+    [3, 10, 1, 3, 11, 10, 7, 8, 4, -1, -1, -1, -1, -1, -1, -1],
+    [1, 11, 10, 1, 4, 11, 1, 0, 4, 7, 11, 4, -1, -1, -1, -1],
+    [4, 7, 8, 9, 0, 11, 9, 11, 10, 11, 0, 3, -1, -1, -1, -1],
+    [4, 7, 11, 4, 11, 9, 9, 11, 10, -1, -1, -1, -1, -1, -1, -1],
+    [9, 5, 4, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [9, 5, 4, 0, 8, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [0, 5, 4, 1, 5, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [8, 5, 4, 8, 3, 5, 3, 1, 5, -1, -1, -1, -1, -1, -1, -1],
+    [1, 2, 10, 9, 5, 4, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [3, 0, 8, 1, 2, 10, 4, 9, 5, -1, -1, -1, -1, -1, -1, -1],
+    [5, 2, 10, 5, 4, 2, 4, 0, 2, -1, -1, -1, -1, -1, -1, -1],
+    [2, 10, 5, 3, 2, 5, 3, 5, 4, 3, 4, 8, -1, -1, -1, -1],
+    [9, 5, 4, 2, 3, 11, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [0, 11, 2, 0, 8, 11, 4, 9, 5, -1, -1, -1, -1, -1, -1, -1],
+    [0, 5, 4, 0, 1, 5, 2, 3, 11, -1, -1, -1, -1, -1, -1, -1],
+    [2, 1, 5, 2, 5, 8, 2, 8, 11, 4, 8, 5, -1, -1, -1, -1],
+    [10, 3, 11, 10, 1, 3, 9, 5, 4, -1, -1, -1, -1, -1, -1, -1],
+    [4, 9, 5, 0, 8, 1, 8, 10, 1, 8, 11, 10, -1, -1, -1, -1],
+    [5, 4, 0, 5, 0, 11, 5, 11, 10, 11, 0, 3, -1, -1, -1, -1],
+    [5, 4, 8, 5, 8, 10, 10, 8, 11, -1, -1, -1, -1, -1, -1, -1],
+    [9, 7, 8, 5, 7, 9, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [9, 3, 0, 9, 5, 3, 5, 7, 3, -1, -1, -1, -1, -1, -1, -1],
+    [0, 7, 8, 0, 1, 7, 1, 5, 7, -1, -1, -1, -1, -1, -1, -1],
+    [1, 5, 3, 3, 5, 7, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [9, 7, 8, 9, 5, 7, 10, 1, 2, -1, -1, -1, -1, -1, -1, -1],
+    [10, 1, 2, 9, 5, 0, 5, 3, 0, 5, 7, 3, -1, -1, -1, -1],
+    [8, 0, 2, 8, 2, 5, 8, 5, 7, 10, 5, 2, -1, -1, -1, -1],
+    [2, 10, 5, 2, 5, 3, 3, 5, 7, -1, -1, -1, -1, -1, -1, -1],
+    [7, 9, 5, 7, 8, 9, 3, 11, 2, -1, -1, -1, -1, -1, -1, -1],
+    [9, 5, 7, 9, 7, 2, 9, 2, 0, 2, 7, 11, -1, -1, -1, -1],
+    [2, 3, 11, 0, 1, 8, 1, 7, 8, 1, 5, 7, -1, -1, -1, -1],
+    [11, 2, 1, 11, 1, 7, 7, 1, 5, -1, -1, -1, -1, -1, -1, -1],
+    [9, 5, 8, 8, 5, 7, 10, 1, 3, 10, 3, 11, -1, -1, -1, -1],
+    [5, 7, 0, 5, 0, 9, 7, 11, 0, 1, 0, 10, 11, 10, 0, -1],
+    [11, 10, 0, 11, 0, 3, 10, 5, 0, 8, 0, 7, 5, 7, 0, -1],
+    [11, 10, 5, 7, 11, 5, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [10, 6, 5, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [0, 8, 3, 5, 10, 6, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [9, 0, 1, 5, 10, 6, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [1, 8, 3, 1, 9, 8, 5, 10, 6, -1, -1, -1, -1, -1, -1, -1],
+    [1, 6, 5, 2, 6, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [1, 6, 5, 1, 2, 6, 3, 0, 8, -1, -1, -1, -1, -1, -1, -1],
+    [9, 6, 5, 9, 0, 6, 0, 2, 6, -1, -1, -1, -1, -1, -1, -1],
+    [5, 9, 8, 5, 8, 2, 5, 2, 6, 3, 2, 8, -1, -1, -1, -1],
+    [2, 3, 11, 10, 6, 5, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [11, 0, 8, 11, 2, 0, 10, 6, 5, -1, -1, -1, -1, -1, -1, -1],
+    [0, 1, 9, 2, 3, 11, 5, 10, 6, -1, -1, -1, -1, -1, -1, -1],
+    [5, 10, 6, 1, 9, 2, 9, 11, 2, 9, 8, 11, -1, -1, -1, -1],
+    [6, 3, 11, 6, 5, 3, 5, 1, 3, -1, -1, -1, -1, -1, -1, -1],
+    [0, 8, 11, 0, 11, 5, 0, 5, 1, 5, 11, 6, -1, -1, -1, -1],
+    [3, 11, 6, 0, 3, 6, 0, 6, 5, 0, 5, 9, -1, -1, -1, -1],
+    [6, 5, 9, 6, 9, 11, 11, 9, 8, -1, -1, -1, -1, -1, -1, -1],
+    [5, 10, 6, 4, 7, 8, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [4, 3, 0, 4, 7, 3, 6, 5, 10, -1, -1, -1, -1, -1, -1, -1],
+    [1, 9, 0, 5, 10, 6, 8, 4, 7, -1, -1, -1, -1, -1, -1, -1],
+    [10, 6, 5, 1, 9, 7, 1, 7, 3, 7, 9, 4, -1, -1, -1, -1],
+    [6, 1, 2, 6, 5, 1, 4, 7, 8, -1, -1, -1, -1, -1, -1, -1],
+    [1, 2, 5, 5, 2, 6, 3, 0, 4, 3, 4, 7, -1, -1, -1, -1],
+    [8, 4, 7, 9, 0, 5, 0, 6, 5, 0, 2, 6, -1, -1, -1, -1],
+    [7, 3, 9, 7, 9, 4, 3, 2, 9, 5, 9, 6, 2, 6, 9, -1],
+    [3, 11, 2, 7, 8, 4, 10, 6, 5, -1, -1, -1, -1, -1, -1, -1],
+    [5, 10, 6, 4, 7, 2, 4, 2, 0, 2, 7, 11, -1, -1, -1, -1],
+    [0, 1, 9, 4, 7, 8, 2, 3, 11, 5, 10, 6, -1, -1, -1, -1],
+    [9, 2, 1, 9, 11, 2, 9, 4, 11, 7, 11, 4, 5, 10, 6, -1],
+    [8, 4, 7, 3, 11, 5, 3, 5, 1, 5, 11, 6, -1, -1, -1, -1],
+    [5, 1, 11, 5, 11, 6, 1, 0, 11, 7, 11, 4, 0, 4, 11, -1],
+    [0, 5, 9, 0, 6, 5, 0, 3, 6, 11, 6, 3, 8, 4, 7, -1],
+    [6, 5, 9, 6, 9, 11, 4, 7, 9, 7, 11, 9, -1, -1, -1, -1],
+    [10, 4, 9, 6, 4, 10, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [4, 10, 6, 4, 9, 10, 0, 8, 3, -1, -1, -1, -1, -1, -1, -1],
+    [10, 0, 1, 10, 6, 0, 6, 4, 0, -1, -1, -1, -1, -1, -1, -1],
+    [8, 3, 1, 8, 1, 6, 8, 6, 4, 6, 1, 10, -1, -1, -1, -1],
+    [1, 4, 9, 1, 2, 4, 2, 6, 4, -1, -1, -1, -1, -1, -1, -1],
+    [3, 0, 8, 1, 2, 9, 2, 4, 9, 2, 6, 4, -1, -1, -1, -1],
+    [0, 2, 4, 4, 2, 6, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [8, 3, 2, 8, 2, 4, 4, 2, 6, -1, -1, -1, -1, -1, -1, -1],
+    [10, 4, 9, 10, 6, 4, 11, 2, 3, -1, -1, -1, -1, -1, -1, -1],
+    [0, 8, 2, 2, 8, 11, 4, 9, 10, 4, 10, 6, -1, -1, -1, -1],
+    [3, 11, 2, 0, 1, 6, 0, 6, 4, 6, 1, 10, -1, -1, -1, -1],
+    [6, 4, 1, 6, 1, 10, 4, 8, 1, 2, 1, 11, 8, 11, 1, -1],
+    [9, 6, 4, 9, 3, 6, 9, 1, 3, 11, 6, 3, -1, -1, -1, -1],
+    [8, 11, 1, 8, 1, 0, 11, 6, 1, 9, 1, 4, 6, 4, 1, -1],
+    [3, 11, 6, 3, 6, 0, 0, 6, 4, -1, -1, -1, -1, -1, -1, -1],
+    [6, 4, 8, 11, 6, 8, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [7, 10, 6, 7, 8, 10, 8, 9, 10, -1, -1, -1, -1, -1, -1, -1],
+    [0, 7, 3, 0, 10, 7, 0, 9, 10, 6, 7, 10, -1, -1, -1, -1],
+    [10, 6, 7, 1, 10, 7, 1, 7, 8, 1, 8, 0, -1, -1, -1, -1],
+    [10, 6, 7, 10, 7, 1, 1, 7, 3, -1, -1, -1, -1, -1, -1, -1],
+    [1, 2, 6, 1, 6, 8, 1, 8, 9, 8, 6, 7, -1, -1, -1, -1],
+    [2, 6, 9, 2, 9, 1, 6, 7, 9, 0, 9, 3, 7, 3, 9, -1],
+    [7, 8, 0, 7, 0, 6, 6, 0, 2, -1, -1, -1, -1, -1, -1, -1],
+    [7, 3, 2, 6, 7, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [2, 3, 11, 10, 6, 8, 10, 8, 9, 8, 6, 7, -1, -1, -1, -1],
+    [2, 0, 7, 2, 7, 11, 0, 9, 7, 6, 7, 10, 9, 10, 7, -1],
+    [1, 8, 0, 1, 7, 8, 1, 10, 7, 6, 7, 10, 2, 3, 11, -1],
+    [11, 2, 1, 11, 1, 7, 10, 6, 1, 6, 7, 1, -1, -1, -1, -1],
+    [8, 9, 6, 8, 6, 7, 9, 1, 6, 11, 6, 3, 1, 3, 6, -1],
+    [0, 9, 1, 11, 6, 7, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [7, 8, 0, 7, 0, 6, 3, 11, 0, 11, 6, 0, -1, -1, -1, -1],
+    [7, 11, 6, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [7, 6, 11, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [3, 0, 8, 11, 7, 6, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [0, 1, 9, 11, 7, 6, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [8, 1, 9, 8, 3, 1, 11, 7, 6, -1, -1, -1, -1, -1, -1, -1],
+    [10, 1, 2, 6, 11, 7, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [1, 2, 10, 3, 0, 8, 6, 11, 7, -1, -1, -1, -1, -1, -1, -1],
+    [2, 9, 0, 2, 10, 9, 6, 11, 7, -1, -1, -1, -1, -1, -1, -1],
+    [6, 11, 7, 2, 10, 3, 10, 8, 3, 10, 9, 8, -1, -1, -1, -1],
+    [7, 2, 3, 6, 2, 7, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [7, 0, 8, 7, 6, 0, 6, 2, 0, -1, -1, -1, -1, -1, -1, -1],
+    [2, 7, 6, 2, 3, 7, 0, 1, 9, -1, -1, -1, -1, -1, -1, -1],
+    [1, 6, 2, 1, 8, 6, 1, 9, 8, 8, 7, 6, -1, -1, -1, -1],
+    [10, 7, 6, 10, 1, 7, 1, 3, 7, -1, -1, -1, -1, -1, -1, -1],
+    [10, 7, 6, 1, 7, 10, 1, 8, 7, 1, 0, 8, -1, -1, -1, -1],
+    [0, 3, 7, 0, 7, 10, 0, 10, 9, 6, 10, 7, -1, -1, -1, -1],
+    [7, 6, 10, 7, 10, 8, 8, 10, 9, -1, -1, -1, -1, -1, -1, -1],
+    [6, 8, 4, 11, 8, 6, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [3, 6, 11, 3, 0, 6, 0, 4, 6, -1, -1, -1, -1, -1, -1, -1],
+    [8, 6, 11, 8, 4, 6, 9, 0, 1, -1, -1, -1, -1, -1, -1, -1],
+    [9, 4, 6, 9, 6, 3, 9, 3, 1, 11, 3, 6, -1, -1, -1, -1],
+    [6, 8, 4, 6, 11, 8, 2, 10, 1, -1, -1, -1, -1, -1, -1, -1],
+    [1, 2, 10, 3, 0, 11, 0, 6, 11, 0, 4, 6, -1, -1, -1, -1],
+    [4, 11, 8, 4, 6, 11, 0, 2, 9, 2, 10, 9, -1, -1, -1, -1],
+    [10, 9, 3, 10, 3, 2, 9, 4, 3, 11, 3, 6, 4, 6, 3, -1],
+    [8, 2, 3, 8, 4, 2, 4, 6, 2, -1, -1, -1, -1, -1, -1, -1],
+    [0, 4, 2, 4, 6, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [1, 9, 0, 2, 3, 4, 2, 4, 6, 4, 3, 8, -1, -1, -1, -1],
+    [1, 9, 4, 1, 4, 2, 2, 4, 6, -1, -1, -1, -1, -1, -1, -1],
+    [8, 1, 3, 8, 6, 1, 8, 4, 6, 6, 10, 1, -1, -1, -1, -1],
+    [10, 1, 0, 10, 0, 6, 6, 0, 4, -1, -1, -1, -1, -1, -1, -1],
+    [4, 6, 3, 4, 3, 8, 6, 10, 3, 0, 3, 9, 10, 9, 3, -1],
+    [10, 9, 4, 6, 10, 4, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [4, 9, 5, 7, 6, 11, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [0, 8, 3, 4, 9, 5, 11, 7, 6, -1, -1, -1, -1, -1, -1, -1],
+    [5, 0, 1, 5, 4, 0, 7, 6, 11, -1, -1, -1, -1, -1, -1, -1],
+    [11, 7, 6, 8, 3, 4, 3, 5, 4, 3, 1, 5, -1, -1, -1, -1],
+    [9, 5, 4, 10, 1, 2, 7, 6, 11, -1, -1, -1, -1, -1, -1, -1],
+    [6, 11, 7, 1, 2, 10, 0, 8, 3, 4, 9, 5, -1, -1, -1, -1],
+    [7, 6, 11, 5, 4, 10, 4, 2, 10, 4, 0, 2, -1, -1, -1, -1],
+    [3, 4, 8, 3, 5, 4, 3, 2, 5, 10, 5, 2, 11, 7, 6, -1],
+    [7, 2, 3, 7, 6, 2, 5, 4, 9, -1, -1, -1, -1, -1, -1, -1],
+    [9, 5, 4, 0, 8, 6, 0, 6, 2, 6, 8, 7, -1, -1, -1, -1],
+    [3, 6, 2, 3, 7, 6, 1, 5, 0, 5, 4, 0, -1, -1, -1, -1],
+    [6, 2, 8, 6, 8, 7, 2, 1, 8, 4, 8, 5, 1, 5, 8, -1],
+    [9, 5, 4, 10, 1, 6, 1, 7, 6, 1, 3, 7, -1, -1, -1, -1],
+    [1, 6, 10, 1, 7, 6, 1, 0, 7, 8, 7, 0, 9, 5, 4, -1],
+    [4, 0, 10, 4, 10, 5, 0, 3, 10, 6, 10, 7, 3, 7, 10, -1],
+    [7, 6, 10, 7, 10, 8, 5, 4, 10, 4, 8, 10, -1, -1, -1, -1],
+    [6, 9, 5, 6, 11, 9, 11, 8, 9, -1, -1, -1, -1, -1, -1, -1],
+    [3, 6, 11, 0, 6, 3, 0, 5, 6, 0, 9, 5, -1, -1, -1, -1],
+    [0, 11, 8, 0, 5, 11, 0, 1, 5, 5, 6, 11, -1, -1, -1, -1],
+    [6, 11, 3, 6, 3, 5, 5, 3, 1, -1, -1, -1, -1, -1, -1, -1],
+    [1, 2, 10, 9, 5, 11, 9, 11, 8, 11, 5, 6, -1, -1, -1, -1],
+    [0, 11, 3, 0, 6, 11, 0, 9, 6, 5, 6, 9, 1, 2, 10, -1],
+    [11, 8, 5, 11, 5, 6, 8, 0, 5, 10, 5, 2, 0, 2, 5, -1],
+    [6, 11, 3, 6, 3, 5, 2, 10, 3, 10, 5, 3, -1, -1, -1, -1],
+    [5, 8, 9, 5, 2, 8, 5, 6, 2, 3, 8, 2, -1, -1, -1, -1],
+    [9, 5, 6, 9, 6, 0, 0, 6, 2, -1, -1, -1, -1, -1, -1, -1],
+    [1, 5, 8, 1, 8, 0, 5, 6, 8, 3, 8, 2, 6, 2, 8, -1],
+    [1, 5, 6, 2, 1, 6, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [1, 3, 6, 1, 6, 10, 3, 8, 6, 5, 6, 9, 8, 9, 6, -1],
+    [10, 1, 0, 10, 0, 6, 9, 5, 0, 5, 6, 0, -1, -1, -1, -1],
+    [0, 3, 8, 5, 6, 10, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [10, 5, 6, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [11, 5, 10, 7, 5, 11, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [11, 5, 10, 11, 7, 5, 8, 3, 0, -1, -1, -1, -1, -1, -1, -1],
+    [5, 11, 7, 5, 10, 11, 1, 9, 0, -1, -1, -1, -1, -1, -1, -1],
+    [10, 7, 5, 10, 11, 7, 9, 8, 1, 8, 3, 1, -1, -1, -1, -1],
+    [11, 1, 2, 11, 7, 1, 7, 5, 1, -1, -1, -1, -1, -1, -1, -1],
+    [0, 8, 3, 1, 2, 7, 1, 7, 5, 7, 2, 11, -1, -1, -1, -1],
+    [9, 7, 5, 9, 2, 7, 9, 0, 2, 2, 11, 7, -1, -1, -1, -1],
+    [7, 5, 2, 7, 2, 11, 5, 9, 2, 3, 2, 8, 9, 8, 2, -1],
+    [2, 5, 10, 2, 3, 5, 3, 7, 5, -1, -1, -1, -1, -1, -1, -1],
+    [8, 2, 0, 8, 5, 2, 8, 7, 5, 10, 2, 5, -1, -1, -1, -1],
+    [9, 0, 1, 5, 10, 3, 5, 3, 7, 3, 10, 2, -1, -1, -1, -1],
+    [9, 8, 2, 9, 2, 1, 8, 7, 2, 10, 2, 5, 7, 5, 2, -1],
+    [1, 3, 5, 3, 7, 5, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [0, 8, 7, 0, 7, 1, 1, 7, 5, -1, -1, -1, -1, -1, -1, -1],
+    [9, 0, 3, 9, 3, 5, 5, 3, 7, -1, -1, -1, -1, -1, -1, -1],
+    [9, 8, 7, 5, 9, 7, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [5, 8, 4, 5, 10, 8, 10, 11, 8, -1, -1, -1, -1, -1, -1, -1],
+    [5, 0, 4, 5, 11, 0, 5, 10, 11, 11, 3, 0, -1, -1, -1, -1],
+    [0, 1, 9, 8, 4, 10, 8, 10, 11, 10, 4, 5, -1, -1, -1, -1],
+    [10, 11, 4, 10, 4, 5, 11, 3, 4, 9, 4, 1, 3, 1, 4, -1],
+    [2, 5, 1, 2, 8, 5, 2, 11, 8, 4, 5, 8, -1, -1, -1, -1],
+    [0, 4, 11, 0, 11, 3, 4, 5, 11, 2, 11, 1, 5, 1, 11, -1],
+    [0, 2, 5, 0, 5, 9, 2, 11, 5, 4, 5, 8, 11, 8, 5, -1],
+    [9, 4, 5, 2, 11, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [2, 5, 10, 3, 5, 2, 3, 4, 5, 3, 8, 4, -1, -1, -1, -1],
+    [5, 10, 2, 5, 2, 4, 4, 2, 0, -1, -1, -1, -1, -1, -1, -1],
+    [3, 10, 2, 3, 5, 10, 3, 8, 5, 4, 5, 8, 0, 1, 9, -1],
+    [5, 10, 2, 5, 2, 4, 1, 9, 2, 9, 4, 2, -1, -1, -1, -1],
+    [8, 4, 5, 8, 5, 3, 3, 5, 1, -1, -1, -1, -1, -1, -1, -1],
+    [0, 4, 5, 1, 0, 5, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [8, 4, 5, 8, 5, 3, 9, 0, 5, 0, 3, 5, -1, -1, -1, -1],
+    [9, 4, 5, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [4, 11, 7, 4, 9, 11, 9, 10, 11, -1, -1, -1, -1, -1, -1, -1],
+    [0, 8, 3, 4, 9, 7, 9, 11, 7, 9, 10, 11, -1, -1, -1, -1],
+    [1, 10, 11, 1, 11, 4, 1, 4, 0, 7, 4, 11, -1, -1, -1, -1],
+    [3, 1, 4, 3, 4, 8, 1, 10, 4, 7, 4, 11, 10, 11, 4, -1],
+    [4, 11, 7, 9, 11, 4, 9, 2, 11, 9, 1, 2, -1, -1, -1, -1],
+    [9, 7, 4, 9, 11, 7, 9, 1, 11, 2, 11, 1, 0, 8, 3, -1],
+    [11, 7, 4, 11, 4, 2, 2, 4, 0, -1, -1, -1, -1, -1, -1, -1],
+    [11, 7, 4, 11, 4, 2, 8, 3, 4, 3, 2, 4, -1, -1, -1, -1],
+    [2, 9, 10, 2, 7, 9, 2, 3, 7, 7, 4, 9, -1, -1, -1, -1],
+    [9, 10, 7, 9, 7, 4, 10, 2, 7, 8, 7, 0, 2, 0, 7, -1],
+    [3, 7, 10, 3, 10, 2, 7, 4, 10, 1, 10, 0, 4, 0, 10, -1],
+    [1, 10, 2, 8, 7, 4, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [4, 9, 1, 4, 1, 7, 7, 1, 3, -1, -1, -1, -1, -1, -1, -1],
+    [4, 9, 1, 4, 1, 7, 0, 8, 1, 8, 7, 1, -1, -1, -1, -1],
+    [4, 0, 3, 7, 4, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [4, 8, 7, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [9, 10, 8, 10, 11, 8, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [3, 0, 9, 3, 9, 11, 11, 9, 10, -1, -1, -1, -1, -1, -1, -1],
+    [0, 1, 10, 0, 10, 8, 8, 10, 11, -1, -1, -1, -1, -1, -1, -1],
+    [3, 1, 10, 11, 3, 10, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [1, 2, 11, 1, 11, 9, 9, 11, 8, -1, -1, -1, -1, -1, -1, -1],
+    [3, 0, 9, 3, 9, 11, 1, 2, 9, 2, 11, 9, -1, -1, -1, -1],
+    [0, 2, 11, 8, 0, 11, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [3, 2, 11, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [2, 3, 8, 2, 8, 10, 10, 8, 9, -1, -1, -1, -1, -1, -1, -1],
+    [9, 10, 2, 0, 9, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [2, 3, 8, 2, 8, 10, 0, 1, 8, 1, 10, 8, -1, -1, -1, -1],
+    [1, 10, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [1, 3, 8, 9, 1, 8, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [0, 9, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [0, 3, 8, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+    [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+];
+const edgeConnection = [
+      [0,1],[1,2],[2,3],[3,0],
+      [4,5],[5,6],[6,7],[7,4],
+      [0,4],[1,5],[2,6],[3,7]
+    ];
+    const CHAR_SIZE = 30;
+    const SCALE_FACTOR = CHAR_SIZE / 2.77;
+    const characterRadius = 1 * SCALE_FACTOR;
+    const characterHeight = 3.0 * SCALE_FACTOR;
+    const modelOffsetY = (characterHeight + 2 * characterRadius) / 2;
+    const COLLISION_DISTANCE = 3;
+    const moveSpeed = 10.0 * (CHAR_SIZE / 2.7);
+    const cameraOffset = new THREE.Vector3(0, 1.5 * (CHAR_SIZE / 2.7), 4.0 * (CHAR_SIZE / 2.7));
+
+    const chunkMeshPool = [];
+    const ammoTriangleMeshes = [];
+    const ammoDynamicShapes = [];
+
+    const clock = new THREE.Clock();
+
+    let physicsWorld;
+    const dynamicObjects = [];
+    const chunkPhysicsBodies = {};
+
+    var characterBody = null;
+    var capsuleGroup;
+    const JUMP_STRENGTH = 150;
+    const rayLengthDown = 1.1 * (CHAR_SIZE / 2.7);
+    let isJumping = false;
+    let wasInAir = true;
+    const groundControlStrength = 10.0;
+    const airControlStrength = 2.0;
+    const mass = 1;
+
+    function canJump() {
+      const offsets = [
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(characterRadius, 0, 0),
+        new THREE.Vector3(-characterRadius, 0, 0),
+        new THREE.Vector3(0, 0, characterRadius),
+        new THREE.Vector3(0, 0, -characterRadius)
+      ];
+      let jumpAvailable = false;
+      let validNormal = null;
+
+      let transform = new Ammo.btTransform();
+      characterBody.getMotionState().getWorldTransform(transform);
+      let pos = transform.getOrigin();
+      const baseX = pos.x();
+      const baseY = pos.y();
+      const baseZ = pos.z();
+      Ammo.destroy(transform);
+
+      for (let offset of offsets) {
+        let start = new Ammo.btVector3(baseX + offset.x, baseY - characterHeight/2, baseZ + offset.z);
+        let end = new Ammo.btVector3(baseX + offset.x, baseY - characterHeight/2 - rayLengthDown, baseZ + offset.z);
+        let rayCallback = new Ammo.ClosestRayResultCallback(start, end);
+        physicsWorld.rayTest(start, end, rayCallback);
+        if (rayCallback.hasHit()) {
+          let hitNormal = rayCallback.get_m_hitNormalWorld();
+          if (hitNormal) {
+            let normal = new THREE.Vector3(hitNormal.x(), hitNormal.y(), hitNormal.z());
+            if (normal.dot(new THREE.Vector3(0,1,0)) > 0.5) {
+              jumpAvailable = true;
+              validNormal = normal;
+              Ammo.destroy(rayCallback);
+              Ammo.destroy(start);
+              Ammo.destroy(end);
+              break;
+            }
+          }
+        }
+        Ammo.destroy(rayCallback);
+        Ammo.destroy(start);
+        Ammo.destroy(end);
+      }
+      return { canJump: jumpAvailable, normal: validNormal };
+    }
+// Сцена
+    const directionalLightColorGlobal = new THREE.Color(0.5, 0.5, 0.5);
+    const ambientLightColorGlobal = new THREE.Color(0.5, 0.5, 0.5);
+    const scene = new THREE.Scene();
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1);
+    ambientLight.color.copy(ambientLightColorGlobal);
+    scene.add(ambientLight);
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+    directionalLight.position.set(100, 200, 100);
+    directionalLight.color.copy(directionalLightColorGlobal);
+    directionalLight.castShadow = true;
+    directionalLight.shadow.mapSize.width = 2048;
+    directionalLight.shadow.mapSize.height = 2048;
+    directionalLight.shadow.camera.near = 0.5;
+    directionalLight.shadow.camera.far = 1000;
+    directionalLight.shadow.camera.left = -300;
+    directionalLight.shadow.camera.right = 300;
+    directionalLight.shadow.camera.top = 300;
+    directionalLight.shadow.camera.bottom = -300;
+    scene.add(directionalLight);
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 5000);
+    const renderer = new THREE.WebGLRenderer();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+    camera.position.set(-248.69, 403.08, 0.87);
+    let model, mixer;
+    let idleAction, runAction, currentAction;
+    const fadeDuration = 0.2;
+    const rotationSpeed = Math.PI * 4;
+
+    const textureLoader = new THREE.TextureLoader();
+    const voxelTexture = textureLoader.load('https://EnoxyuM.github.io/Pepe/stone2.png');
+    voxelTexture.wrapS = THREE.RepeatWrapping;
+    voxelTexture.wrapT = THREE.RepeatWrapping;
+    const uvScale = 0.01;
+
+    const material = new THREE.ShaderMaterial({
+      uniforms: {
+        directionalLightColor: { value: directionalLight.color },
+        directionalLightDirection: { value: new THREE.Vector3() },
+        ambientLightColor: { value: ambientLight.color },
+        shininess: { value: 50 },
+        map: { value: voxelTexture },
+        uvScale: { value: uvScale }
+      },
+      vertexShader: `
+        varying vec3 vWorldPosition;
+        varying vec3 vNormal;
+        void main() {
+          vWorldPosition = position;
+          vNormal = normal;
+          gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 directionalLightColor;
+        uniform vec3 directionalLightDirection;
+        uniform vec3 ambientLightColor;
+        uniform float shininess;
+        uniform sampler2D map;
+        uniform float uvScale;
+
+        varying vec3 vWorldPosition;
+        varying vec3 vNormal;
+
+        void main() {
+          vec3 normal = normalize(vNormal);
+
+          vec3 blend = abs(normal);
+          blend = blend / (blend.x + blend.y + blend.z);
+
+          vec2 uvX = vec2(vWorldPosition.z * uvScale, vWorldPosition.y * uvScale);
+          vec2 uvY = vec2(vWorldPosition.x * uvScale, vWorldPosition.z * uvScale);
+          vec2 uvZ = vec2(vWorldPosition.x * uvScale, vWorldPosition.y * uvScale);
+
+          vec4 texX = texture2D(map, uvX);
+          vec4 texY = texture2D(map, uvY);
+          vec4 texZ = texture2D(map, uvZ);
+
+          vec4 textureColor = texX * blend.x + texY * blend.y + texZ * blend.z;
+
+          vec3 lightDir = directionalLightDirection;
+          float diff = max(dot(normal, lightDir), 0.0);
+          vec3 diffuse = diff * directionalLightColor;
+
+          vec3 viewDir = normalize(cameraPosition - vWorldPosition);
+          vec3 reflectDir = reflect(-lightDir, normal);
+          float spec = pow(max(dot(viewDir, reflectDir), 0.0), shininess);
+          vec3 specular = spec * directionalLightColor;
+
+          vec3 ambient = ambientLightColor;
+
+          vec3 finalColor = (ambient + diffuse + specular) * textureColor.rgb;
+
+          gl_FragColor = vec4(finalColor, 1.0);
+        }
+      `
+    });
+
+    function initPhysics() {
+      const collisionConfiguration = new Ammo.btDefaultCollisionConfiguration();
+      const dispatcher = new Ammo.btCollisionDispatcher(collisionConfiguration);
+      const broadphase = new Ammo.btDbvtBroadphase();
+      const solver = new Ammo.btSequentialImpulseConstraintSolver();
+      physicsWorld = new Ammo.btDiscreteDynamicsWorld(dispatcher, broadphase, solver, collisionConfiguration);
+      physicsWorld.setGravity(new Ammo.btVector3(0, -29.81, 0));
+    }
+
+    function removeChunkPhysics(key) {
+      const body = chunkPhysicsBodies[key];
+      if (body) {
+        physicsWorld.removeRigidBody(body);
+        const motionState = body.getMotionState();
+        if (motionState) { Ammo.destroy(motionState); }
+        const collisionShape = body.getCollisionShape();
+        if (collisionShape) { Ammo.destroy(collisionShape); }
+        Ammo.destroy(body);
+        delete chunkPhysicsBodies[key];
+      }
+      for (let i = ammoTriangleMeshes.length - 1; i >= 0; i--) {
+        if (ammoTriangleMeshes[i].key === key) {
+          Ammo.destroy(ammoTriangleMeshes[i].obj);
+          ammoTriangleMeshes.splice(i, 1);
+        }
+      }
+    }
+
+    function addChunkPhysics(key, mesh) {
+      const geometry = mesh.geometry;
+      const triangleMesh = new Ammo.btTriangleMesh();
+      const vertices = geometry.attributes.position.array;
+      const indices = geometry.index.array;
+      for (let i = 0; i < indices.length; i += 3) {
+        const i1 = indices[i] * 3;
+        const i2 = indices[i+1] * 3;
+        const i3 = indices[i+2] * 3;
+        const v0 = new Ammo.btVector3(vertices[i1], vertices[i1+1], vertices[i1+2]);
+        const v1 = new Ammo.btVector3(vertices[i2], vertices[i2+1], vertices[i2+2]);
+        const v2 = new Ammo.btVector3(vertices[i3], vertices[i3+1], vertices[i3+2]);
+        triangleMesh.addTriangle(v0, v1, v2, true);
+        Ammo.destroy(v0);
+        Ammo.destroy(v1);
+        Ammo.destroy(v2);
+      }
+      ammoTriangleMeshes.push({ key: key, obj: triangleMesh });
+
+      const shape = new Ammo.btBvhTriangleMeshShape(triangleMesh, true, true);
+      const transform = new Ammo.btTransform();
+      transform.setIdentity();
+      const origin = new Ammo.btVector3(0, 0, 0);
+      transform.setOrigin(origin);
+      const mass = 0;
+      const localInertia = new Ammo.btVector3(0, 0, 0);
+      const motionState = new Ammo.btDefaultMotionState(transform);
+      const rbInfo = new Ammo.btRigidBodyConstructionInfo(mass, motionState, shape, localInertia);
+      const body = new Ammo.btRigidBody(rbInfo);
+      physicsWorld.addRigidBody(body);
+      chunkPhysicsBodies[key] = body;
+      Ammo.destroy(transform);
+      Ammo.destroy(origin);
+      Ammo.destroy(localInertia);
+      Ammo.destroy(rbInfo);
+    }
+
+    function checkAndCreateCollision(key) {
+      if (chunkMeshes[key] && chunkMeshes[key].mesh && !chunkPhysicsBodies[key]) {
+        addChunkPhysics(key, chunkMeshes[key].mesh);
+      }
+    }
+
+    function checkAndRemoveCollision(key) {
+      if ((!chunkMeshes[key] || !chunkMeshes[key].mesh) && chunkPhysicsBodies[key]) {
+        removeChunkPhysics(key);
+      }
+    }
+
+    function removeDynamicObjectByMesh(mesh) {
+      for (let i = dynamicObjects.length - 1; i >= 0; i--) {
+        if (dynamicObjects[i].mesh === mesh) {
+          const obj = dynamicObjects[i];
+          physicsWorld.removeRigidBody(obj.body);
+          const ms = obj.body.getMotionState();
+          if (ms) { Ammo.destroy(ms); }
+          Ammo.destroy(obj.body);
+          for (let j = ammoDynamicShapes.length - 1; j >= 0; j--) {
+            if (ammoDynamicShapes[j].mesh === mesh) {
+              Ammo.destroy(ammoDynamicShapes[j].obj);
+              ammoDynamicShapes.splice(j, 1);
+            }
+          }
+          scene.remove(mesh);
+          dynamicObjects.splice(i, 1);
+        }
+      }
+    }
+
+    function getDynamicObjectByBody(body) {
+      for (let i = 0; i < dynamicObjects.length; i++) {
+        if (dynamicObjects[i].body === body) return dynamicObjects[i];
+      }
+      return null;
+    }
+
+    function shootObject(type) {
+      let mesh, shape;
+      const material = new THREE.MeshPhongMaterial({ color: Math.random() * 0xffffff });
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+      let shooterPos;
+
+      if (controlMode === 'character' && characterBody) {
+          let tempTransform = new Ammo.btTransform();
+          characterBody.getMotionState().getWorldTransform(tempTransform);
+          let capsuleCenterAmmo = tempTransform.getOrigin();
+          shooterPos = new THREE.Vector3(capsuleCenterAmmo.x(), capsuleCenterAmmo.y(), capsuleCenterAmmo.z());
+          Ammo.destroy(tempTransform);
+      } else {
+          shooterPos = camera.position;
+      }
+
+      const spawnOffset = characterRadius + 10;
+      const spawnPos = shooterPos.clone().add(dir.clone().multiplyScalar(spawnOffset));
+
+      let transform = new Ammo.btTransform();
+      transform.setIdentity();
+      transform.setOrigin(new Ammo.btVector3(spawnPos.x, spawnPos.y, spawnPos.z));
+      let localInertia = new Ammo.btVector3(0, 0, 0);
+      const mass = 1;
+
+      if (type === "sphere") {
+        const radius = 1 + Math.random() * 2;
+        const geometry = new THREE.SphereGeometry(radius, 16, 16);
+        mesh = new THREE.Mesh(geometry, material);
+        shape = new Ammo.btSphereShape(radius);
+      } else if (type === "box") {
+        const sx = 4 + Math.random() * 4;
+        const sy = 4 + Math.random() * 4;
+        const sz = 4 + Math.random() * 4;
+        const geometry = new THREE.BoxGeometry(sx, sy, sz);
+        mesh = new THREE.Mesh(geometry, material);
+        shape = new Ammo.btBoxShape(new Ammo.btVector3(sx * 0.5, sy * 0.5, sz * 0.5));
+      } else if (type === "cylinder") {
+        const radius = 2 + Math.random() * 2;
+        const height = 4 + Math.random() * 4;
+        const geometry = new THREE.CylinderGeometry(radius, radius, height, 16);
+        mesh = new THREE.Mesh(geometry, material);
+        shape = new Ammo.btCylinderShape(new Ammo.btVector3(radius, height * 0.5, radius));
+      } else if (type === "octahedron") {
+        const radius = 3 + Math.random() * 2;
+        const geometry = new THREE.OctahedronGeometry(radius);
+        mesh = new THREE.Mesh(geometry, material);
+        const convexShape = new Ammo.btConvexHullShape();
+        const posAttr = geometry.attributes.position;
+        for (let i = 0; i < posAttr.count; i++) {
+          const x = posAttr.getX(i), y = posAttr.getY(i), z = posAttr.getZ(i);
+          const vertex = new Ammo.btVector3(x, y, z);
+          convexShape.addPoint(vertex, true);
+          Ammo.destroy(vertex);
+        }
+        shape = convexShape;
+        mesh.userData.type = "octahedron";
+        setTimeout(() => { removeDynamicObjectByMesh(mesh); }, 10000);
+      }
+
+      mesh.position.copy(spawnPos);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+
+      shape.calculateLocalInertia(mass, localInertia);
+      const motionState = new Ammo.btDefaultMotionState(transform);
+      const rbInfo = new Ammo.btRigidBodyConstructionInfo(mass, motionState, shape, localInertia);
+      const body = new Ammo.btRigidBody(rbInfo);
+      const velocity = dir.clone().multiplyScalar(30);
+      body.setLinearVelocity(new Ammo.btVector3(velocity.x, velocity.y, velocity.z));
+      physicsWorld.addRigidBody(body);
+      dynamicObjects.push({ mesh, body });
+      ammoDynamicShapes.push({ mesh, obj: shape });
+      Ammo.destroy(transform);
+      Ammo.destroy(localInertia);
+      Ammo.destroy(rbInfo);
+    }
+
+    const shadowDistance = 2;
+    const worldID = 1;
+    const CubeSize = 150;
+    const gridSize = 16;
+    const step = CubeSize / (gridSize - 1);
+    const chunkMeshes = {};
+    let viewRadius = 5;
+    let actionRadius = 10;
+    const actionTime = 40;
+    const delayBeforeInterval = 100;
+    let tempChunkTime = 100;
+
+    const pendingGroupSaves = {};
+    const groupSaveTimers = {};
+    const threshold = 32768;
+    const gridSize3 = gridSize * gridSize * gridSize;
+
+    let opfsRoot;
+    const opfsReady = (async () => {
+      opfsRoot = await navigator.storage.getDirectory();
+    })();
+
+    async function opfsSave(key, buffer) {
+      const fileHandle = await opfsRoot.getFileHandle(key, { create: true });
+      const writable = await fileHandle.createWritable();
+      await writable.write(buffer);
+      await writable.close();
+    }
+
+    async function opfsLoad(key) {
+      try {
+        const fileHandle = await opfsRoot.getFileHandle(key);
+        const file = await fileHandle.getFile();
+        return await file.arrayBuffer();
+      } catch (e) {
+        return undefined;
+      }
+    }
+
+    function getGroupKey(chunkCoord, worldID) {
+      const groupX = Math.floor(chunkCoord.x / 2) * 2;
+      const groupY = Math.floor(chunkCoord.y / 2) * 2;
+      const groupZ = Math.floor(chunkCoord.z / 2) * 2;
+      return `group_${worldID}_${groupX},${groupY},${groupZ}`;
+    }
+
+    function getSlotIndex(chunkCoord) {
+      const offsetX = chunkCoord.x % 2 < 0 ? (chunkCoord.x % 2 + 2) % 2 : chunkCoord.x % 2;
+      const offsetY = chunkCoord.y % 2 < 0 ? (chunkCoord.y % 2 + 2) % 2 : chunkCoord.y % 2;
+      const offsetZ = chunkCoord.z % 2 < 0 ? (chunkCoord.z % 2 + 2) % 2 : chunkCoord.z % 2;
+      return offsetX + 2 * offsetY + 4 * offsetZ;
+    }
+
+    const groupCache = {};
+
+    async function loadGroupFile(groupKey) {
+      const buffer = await opfsLoad(groupKey);
+      if (buffer) {
+        const dataView = new DataView(buffer);
+        const mask = dataView.getUint16(0, true);
+        const slotData = new Array(8);
+        let offset = 2;
+        for (let slot = 0; slot < 8; slot++) {
+          if ((mask >> slot) & 1) {
+            slotData[slot] = new Uint16Array(buffer, offset, gridSize3);
+            offset += gridSize3 * 2;
+          } else {
+            slotData[slot] = undefined;
+          }
+        }
+        return { mask, slotData };
+      }
+      return { mask: 0, slotData: new Array(8).fill(undefined) };
+    }
+
+    async function saveGroupFile(groupKey, groupData) {
+      let numSlots = 0;
+      for (let slot = 0; slot < 8; slot++) {
+        if ((groupData.mask >> slot) & 1) numSlots++;
+      }
+      const buffer = new ArrayBuffer(2 + numSlots * gridSize3 * 2);
+      const dataView = new DataView(buffer);
+      dataView.setUint16(0, groupData.mask, true);
+      let offset = 2;
+      for (let slot = 0; slot < 8; slot++) {
+        if ((groupData.mask >> slot) & 1) {
+          new Uint16Array(buffer, offset, gridSize3).set(groupData.slotData[slot]);
+          offset += gridSize3 * 2;
+        }
+      }
+      await opfsSave(groupKey, buffer);
+    }
+
+    function updateGroupDataForChunk(groupData, slotIndex, density) {
+      groupData.mask |= (1 << slotIndex);
+      groupData.slotData[slotIndex] = density;
+    }
+
+    function getChunkFromGroupData(groupData, slotIndex) {
+      if ((groupData.mask >> slotIndex) & 1) {
+        return groupData.slotData[slotIndex];
+      }
+      return null;
+    }
+
+    async function getAllKeys() {
+      await opfsReady;
+      const keys = [];
+      for await (const [name] of opfsRoot.entries()) {
+        keys.push(name);
+      }
+      return keys;
+    }
+
+    async function del(keys) {
+      await opfsReady;
+      for (const key of keys) {
+        await opfsRoot.removeEntry(key);
+      }
+    }
+
+    async function delkeys() {
+      const keys = await getAllKeys();
+      await del(keys);
+    }
+
+    function getChunkKey(...args) {
+      return args.join(',');
+    }
+
+    function worldToChunk({ x, y, z }) {
+      return { x: Math.floor(x / CubeSize), y: Math.floor(y / CubeSize), z: Math.floor(z / CubeSize) };
+    }
+
+    function terrainHeight(x, z) {
+      return 50 + 10 * Math.sin(x * 0.01) * Math.cos(z * 0.01);
+    }
+
+    const chunkCache = {};
+    const CACHE_LIMIT = 2000;
+    function updateCache(key, data) {
+      data.lastUsed = performance.now();
+      chunkCache[key] = data;
+      const keys = Object.keys(chunkCache);
+      if (keys.length > CACHE_LIMIT) {
+        let oldestKey = keys[0];
+        let oldestTime = chunkCache[oldestKey].lastUsed;
+        for (const k of keys) {
+          if (chunkCache[k].lastUsed < oldestTime) {
+            oldestTime = chunkCache[k].lastUsed;
+            oldestKey = k;
+          }
+        }
+        delete chunkCache[oldestKey];
+      }
+    }
+    function getFromCache(key) {
+      if (chunkCache[key]) {
+        chunkCache[key].lastUsed = performance.now();
+        return chunkCache[key].density;
+      }
+      return null;
+    }
+
+    async function generateDensityForChunk(chunkWorldLoc, worldID) {
+      const density = new Uint16Array(gridSize3);
+      const planeSize = gridSize * gridSize;
+      for (let i = 0; i < gridSize; i++) {
+        const wx = chunkWorldLoc.x + i * step;
+        for (let j = 0; j < gridSize; j++) {
+          const wy = chunkWorldLoc.y + j * step;
+          for (let k = 0; k < gridSize; k++) {
+            const idx = i + j * gridSize + k * planeSize;
+            const wz = chunkWorldLoc.z + k * step;
+            const h = terrainHeight(wx, wz);
+            let dens = 0;
+            if (wy < h - 1) {
+              dens = 65535;
+            } else if (wy > h + 1) {
+              dens = 0;
+            } else {
+              dens = Math.round(65535 * (1 - (wy - (h - 1)) / 2));
+            }
+            density[idx] = dens;
+          }
+        }
+      }
+      return density;
+    }
+
+    function sphereDensity(point, center, radius) {
+      const dx = point.x - center.x;
+      const dy = point.y - center.y;
+      const dz = point.z - center.z;
+      const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (dist < radius) {
+        return 65535 * (1 - dist / radius);
+      }
+      return 0;
+    }
+
+    function getChunksIntersectingSphere(center, radius) {
+      const minX = Math.floor((center.x - radius) / CubeSize);
+      const maxX = Math.floor((center.x + radius) / CubeSize);
+      const minY = Math.floor((center.y - radius) / CubeSize);
+      const maxY = Math.floor((center.y + radius) / CubeSize);
+      const minZ = Math.floor((center.z - radius) / CubeSize);
+      const maxZ = Math.floor((center.z + radius) / CubeSize);
+      const chunks = [];
+      for (let cx = minX; cx <= maxX; cx++) {
+        for (let cy = minY; cy <= maxY; cy++) {
+          for (let cz = minZ; cz <= maxZ; cz++) {
+            chunks.push({ x: cx, y: cy, z: cz });
+          }
+        }
+      }
+      return chunks;
+    }
+
+    async function applyDensitySphere(center, radius, strength) {
+      const chunks = getChunksIntersectingSphere(center, radius);
+      for (const chunkCoord of chunks) {
+        const key = getChunkKey(chunkCoord.x, chunkCoord.y, chunkCoord.z, worldID);
+        let density = getFromCache(key);
+        if (!density) {
+          if (chunkMeshes[key]) {
+            density = chunkMeshes[key].density;
+          } else {
+            const chunkWorldLoc = {
+              x: chunkCoord.x * CubeSize,
+              y: chunkCoord.y * CubeSize,
+              z: chunkCoord.z * CubeSize
+            };
+            density = await generateDensityForChunk(chunkWorldLoc, worldID);
+          }
+          updateCache(key, { density: density });
+        }
+        const chunkWorldLoc = {
+          x: chunkCoord.x * CubeSize,
+          y: chunkCoord.y * CubeSize,
+          z: chunkCoord.z * CubeSize
+        };
+        const planeSize = gridSize * gridSize;
+        for (let i = 0; i < gridSize; i++) {
+          const wx = chunkWorldLoc.x + i * step;
+          for (let j = 0; j < gridSize; j++) {
+            const wy = chunkWorldLoc.y + j * step;
+            for (let k = 0; k < gridSize; k++) {
+              const idx = i + j * gridSize + k * planeSize;
+              const wz = chunkWorldLoc.z + k * step;
+              const currentDensity = density[idx];
+              const delta = sphereDensity({ x: wx, y: wy, z: wz }, center, radius) * strength;
+              density[idx] = Math.min(65535, Math.max(0, currentDensity + delta));
+            }
+          }
+        }
+
+        const chunkMin = {
+            x: chunkCoord.x * CubeSize,
+            y: chunkCoord.y * CubeSize,
+            z: chunkCoord.z * CubeSize
+        };
+        const chunkMax = {
+            x: chunkMin.x + CubeSize,
+            y: chunkMin.y + CubeSize,
+            z: chunkMin.z + CubeSize
+        };
+
+        for (const obj of dynamicObjects) {
+            const pos = obj.mesh.position;
+            if (pos.x >= chunkMin.x && pos.x < chunkMax.x &&
+                pos.y >= chunkMin.y && pos.y < chunkMax.y &&
+                pos.z >= chunkMin.z && pos.z < chunkMax.z)
+            {
+                obj.body.activate(true);
+            }
+        }
+
+        updateChunkMesh(chunkCoord, worldID);
+        scheduleGroupSave(chunkCoord, worldID, density);
+      }
+    }
+
+    function getDensity(density, x, y, z) {
+      const idx = x + y * gridSize + z * gridSize * gridSize;
+      return density[idx];
+    }
+
+    function isChunkFullySolid(density) {
+      for (let i = 0; i < density.length; i++) {
+        if (density[i] <= threshold) return false;
+      }
+      return true;
+    }
+
+    function updateChunkMesh(chunkCoord, worldID) {
+      const key = getChunkKey(chunkCoord.x, chunkCoord.y, chunkCoord.z, worldID);
+      if (!chunkMeshes[key] && !getFromCache(key)) return;
+      let density = chunkMeshes[key] ? chunkMeshes[key].density : getFromCache(key);
+      if (!density) return;
+      const chunkWorldLoc = {
+        x: chunkCoord.x * CubeSize,
+        y: chunkCoord.y * CubeSize,
+        z: chunkCoord.z * CubeSize
+      };
+
+      const geometry = new THREE.BufferGeometry();
+      const vertices = [];
+      const normals = [];
+      const indices = [];
+
+      for (let x = 0; x < gridSize - 1; x++) {
+        for (let y = 0; y < gridSize - 1; y++) {
+          for (let z = 0; z < gridSize - 1; z++) {
+            const planeSize = gridSize * gridSize;
+            const i0 = x + y * gridSize + z * planeSize;
+            const i1 = (x+1) + y * gridSize + z * planeSize;
+            const i2 = (x+1) + y * gridSize + (z+1) * planeSize;
+            const i3 = x + y * gridSize + (z+1) * planeSize;
+            const i4 = x + (y+1) * gridSize + z * planeSize;
+            const i5 = (x+1) + (y+1) * gridSize + z * planeSize;
+            const i6 = (x+1) + (y+1) * gridSize + (z+1) * planeSize;
+            const i7 = x + (y+1) * gridSize + (z+1) * planeSize;
+            const cubeValues = [
+              density[i0], density[i1], density[i2], density[i3],
+              density[i4], density[i5], density[i6], density[i7]
+            ];
+            let cubeIndex = 0;
+            if (cubeValues[0] > threshold) cubeIndex |= 1;
+            if (cubeValues[1] > threshold) cubeIndex |= 2;
+            if (cubeValues[2] > threshold) cubeIndex |= 4;
+            if (cubeValues[3] > threshold) cubeIndex |= 8;
+            if (cubeValues[4] > threshold) cubeIndex |= 16;
+            if (cubeValues[5] > threshold) cubeIndex |= 32;
+            if (cubeValues[6] > threshold) cubeIndex |= 64;
+            if (cubeValues[7] > threshold) cubeIndex |= 128;
+            const edges = edgeTable[cubeIndex];
+            if (edges === 0 || edges === 255) continue;
+            const cubeVertices = [
+              new THREE.Vector3(x * step, y * step, z * step),
+              new THREE.Vector3((x+1)*step, y * step, z * step),
+              new THREE.Vector3((x+1)*step, y * step, (z+1)*step),
+              new THREE.Vector3(x * step, y * step, (z+1)*step),
+              new THREE.Vector3(x * step, (y+1)*step, z * step),
+              new THREE.Vector3((x+1)*step, (y+1)*step, z * step),
+              new THREE.Vector3((x+1)*step, (y+1)*step, (z+1)*step),
+              new THREE.Vector3(x * step, (y+1)*step, (z+1)*step)
+            ];
+            const vertList = new Array(12);
+            for (let i = 0; i < 12; i++) {
+              if ((edges & (1 << i)) !== 0) {
+                const [p1, p2] = edgeConnection[i];
+                const edge1 = cubeVertices[p1];
+                const edge2 = cubeVertices[p2];
+                const val1 = cubeValues[p1];
+                const val2 = cubeValues[p2];
+                const t = (threshold - val1) / (val2 - val1);
+                vertList[i] = edge1.clone().lerp(edge2, t);
+              }
+            }
+            for (let i = 0; triTable[cubeIndex][i] !== -1; i += 3) {
+              const v1 = vertList[triTable[cubeIndex][i]];
+              const v2 = vertList[triTable[cubeIndex][i+1]];
+              const v3 = vertList[triTable[cubeIndex][i+2]];
+              if (v1 && v2 && v3) {
+                const normal = new THREE.Vector3().crossVectors(
+                  new THREE.Vector3().subVectors(v2, v1),
+                  new THREE.Vector3().subVectors(v3, v1)
+                ).normalize();
+                const wv1 = v1.clone().add(chunkWorldLoc);
+                const wv2 = v2.clone().add(chunkWorldLoc);
+                const wv3 = v3.clone().add(chunkWorldLoc);
+                vertices.push(wv1.x, wv1.y, wv1.z);
+                vertices.push(wv2.x, wv2.y, wv2.z);
+                vertices.push(wv3.x, wv3.y, wv3.z);
+                normals.push(normal.x, normal.y, normal.z,
+                             normal.x, normal.y, normal.z,
+                             normal.x, normal.y, normal.z);
+                const indexOffset = vertices.length / 3 - 3;
+                indices.push(indexOffset, indexOffset+1, indexOffset+2);
+              }
+            }
+          }
+        }
+      }
+      if (vertices.length === 0) {
+        if (chunkMeshes[key] && chunkMeshes[key].mesh) {
+          scene.remove(chunkMeshes[key].mesh);
+          chunkMeshPool.push(chunkMeshes[key].mesh);
+          setTimeout(() => { checkAndRemoveCollision(key); }, 15);
+          delete chunkMeshes[key].mesh;
+        }
+        return;
+      }
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+      geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+      geometry.setIndex(indices);
+
+      let mesh;
+      if (chunkMeshes[key] && chunkMeshes[key].mesh) {
+        mesh = chunkMeshes[key].mesh;
+        mesh.geometry.dispose();
+        mesh.geometry = geometry;
+      } else {
+        if (chunkMeshPool.length > 0) {
+          mesh = chunkMeshPool.pop();
+          mesh.geometry.dispose();
+          mesh.geometry = geometry;
+        } else {
+          mesh = new THREE.Mesh(geometry, material);
+        }
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+      }
+      chunkMeshes[key] = { density: density, mesh: mesh };
+      updateCache(key, { density: density });
+
+      const parts = key.split(',').map(n => parseInt(n, 10));
+      const chunkCoordFromKey = { x: parts[0], y: parts[1], z: parts[2] };
+      const refPos = model && controlMode === 'character' ? model.position : camera.position;
+      const currentChunkForCollision = worldToChunk(refPos);
+      const dx = chunkCoordFromKey.x - currentChunkForCollision.x;
+      const dy = chunkCoordFromKey.y - currentChunkForCollision.y;
+      const dz = chunkCoordFromKey.z - currentChunkForCollision.z;
+      const chunkDistance = Math.sqrt(dx*dx + dy*dy + dz*dz);
+      setTimeout(() => {
+        if (chunkMeshes[key] && chunkMeshes[key].mesh) {
+          removeChunkPhysics(key);
+          if (chunkDistance <= COLLISION_DISTANCE) {
+            addChunkPhysics(key, chunkMeshes[key].mesh);
+          }
+        }
+      }, 15);
+    }
+
+    async function loadChunkDensity(chunkWorldLoc, worldID) {
+      const chunkCoord = {
+        x: Math.floor(chunkWorldLoc.x / CubeSize),
+        y: Math.floor(chunkWorldLoc.y / CubeSize),
+        z: Math.floor(chunkWorldLoc.z / CubeSize)
+      };
+      const key = getChunkKey(chunkCoord.x, chunkCoord.y, chunkCoord.z, worldID);
+      const groupKey = getGroupKey(chunkCoord, worldID);
+      const slotIndex = getSlotIndex(chunkCoord);
+
+      let density = getFromCache(key);
+      if (!density) {
+        if (!groupCache[groupKey]) {
+          groupCache[groupKey] = await loadGroupFile(groupKey);
+        }
+        const groupData = groupCache[groupKey];
+        density = getChunkFromGroupData(groupData, slotIndex);
+        if (!density) {
+          density = await generateDensityForChunk(chunkWorldLoc, worldID);
+          updateGroupDataForChunk(groupData, slotIndex, density);
+        }
+        updateCache(key, { density: density });
+      }
+      return density;
+    }
+
+    async function processGroupSave(groupKey, chunksToSave) {
+        try {
+            if (!groupCache[groupKey]) {
+                groupCache[groupKey] = await loadGroupFile(groupKey);
+            }
+            const groupData = groupCache[groupKey];
+
+            for (const chunkKey in chunksToSave) {
+                const density = chunksToSave[chunkKey];
+                const parts = chunkKey.split(',').map(n => parseInt(n, 10));
+                if (parts.length >= 3) {
+                    const chunkCoord = { x: parts[0], y: parts[1], z: parts[2] };
+                    const slotIndex = getSlotIndex(chunkCoord);
+                    updateGroupDataForChunk(groupData, slotIndex, density);
+                } else {
+                     console.error(`Invalid chunkKey format in processGroupSave: ${chunkKey}`);
+                }
+            }
+
+            await saveGroupFile(groupKey, groupData);
+
+        } catch (error) {
+            console.error(`Error processing group save for ${groupKey}:`, error);
+        }
+    }
+
+    function scheduleGroupSave(chunkCoord, worldID, density) {
+      const groupKey = getGroupKey(chunkCoord, worldID);
+      const chunkKey = getChunkKey(chunkCoord.x, chunkCoord.y, chunkCoord.z, worldID);
+
+      if (!pendingGroupSaves[groupKey]) {
+          pendingGroupSaves[groupKey] = {};
+      }
+
+      pendingGroupSaves[groupKey][chunkKey] = density;
+
+      if (groupSaveTimers[groupKey]) {
+          clearTimeout(groupSaveTimers[groupKey]);
+      }
+
+      groupSaveTimers[groupKey] = setTimeout(async () => {
+          const chunksToSave = pendingGroupSaves[groupKey];
+
+          delete pendingGroupSaves[groupKey];
+          delete groupSaveTimers[groupKey];
+
+          if (chunksToSave && Object.keys(chunksToSave).length > 0) {
+              await processGroupSave(groupKey, chunksToSave);
+          }
+      }, tempChunkTime);
+    }
+
+    function unloadChunkMesh(chunkCoord, worldID) {
+      const key = getChunkKey(chunkCoord.x, chunkCoord.y, chunkCoord.z, worldID);
+      if (chunkMeshes[key] && chunkMeshes[key].mesh) {
+        scene.remove(chunkMeshes[key].mesh);
+        chunkMeshPool.push(chunkMeshes[key].mesh);
+        setTimeout(() => { checkAndRemoveCollision(key); }, 15);
+        delete chunkMeshes[key].mesh;
+      }
+      if (!chunkCache[key] && chunkMeshes[key]) {
+        updateCache(key, chunkMeshes[key]);
+      }
+      delete chunkMeshes[key];
+    }
+
+    async function updateChunksSphere(playerLoc, worldID, viewRadius) {
+      const playerChunk = worldToChunk(playerLoc);
+      const newVisibleChunks = new Set();
+      const loadPromises = [];
+
+      for (let dx = -viewRadius; dx <= viewRadius; dx++) {
+        for (let dy = -viewRadius; dy <= viewRadius; dy++) {
+          for (let dz = -viewRadius; dz <= viewRadius; dz++) {
+            if (dx*dx + dy*dy + dz*dz <= viewRadius*viewRadius) {
+              const chunk = {
+                x: playerChunk.x + dx,
+                y: playerChunk.y + dy,
+                z: playerChunk.z + dz
+              };
+              const key = getChunkKey(chunk.x, chunk.y, chunk.z, worldID);
+              newVisibleChunks.add(key);
+              if (!chunkMeshes[key]) {
+                loadPromises.push(loadChunkMesh(chunk, worldID));
+              }
+            }
+          }
+        }
+      }
+
+      await Promise.all(loadPromises);
+
+      for (const key in chunkMeshes) {
+        if (!newVisibleChunks.has(key)) {
+          const parts = key.split(',').map(n => parseInt(n, 10));
+          const chunkCoord = { x: parts[0], y: parts[1], z: parts[2] };
+          unloadChunkMesh(chunkCoord, worldID);
+        }
+      }
+
+      for (const key in chunkMeshes) {
+        const parts = key.split(',').map(n => parseInt(n, 10));
+        const chunkCoord = { x: parts[0], y: parts[1], z: parts[2] };
+        const dx = chunkCoord.x - playerChunk.x;
+        const dy = chunkCoord.y - playerChunk.y;
+        const dz = chunkCoord.z - playerChunk.z;
+        const distance = dx*dx + dy*dy + dz*dz;
+        const mesh = chunkMeshes[key]?.mesh;
+        if (mesh) {
+          if (distance <= shadowDistance*shadowDistance) {
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+          } else {
+            mesh.castShadow = false;
+            mesh.receiveShadow = false;
+          }
+        }
+        const chunkDist = Math.sqrt(dx*dx + dy*dy + dz*dz);
+        if (mesh) {
+          if (chunkDist <= COLLISION_DISTANCE) {
+            if (!chunkPhysicsBodies[key]) {
+              addChunkPhysics(key, mesh);
+            }
+          } else {
+            if (chunkPhysicsBodies[key]) {
+              removeChunkPhysics(key);
+            }
+          }
+        }
+      }
+    }
+
+    async function loadChunkMesh(chunkCoord, worldID) {
+      const chunkWorldLoc = {
+        x: chunkCoord.x * CubeSize,
+        y: chunkCoord.y * CubeSize,
+        z: chunkCoord.z * CubeSize
+      };
+      const key = getChunkKey(chunkCoord.x, chunkCoord.y, chunkCoord.z, worldID);
+      let density = await loadChunkDensity(chunkWorldLoc, worldID);
+      if (chunkMeshes[key] && chunkMeshes[key].mesh) {
+        scene.remove(chunkMeshes[key].mesh);
+        chunkMeshes[key].mesh.geometry.dispose();
+        setTimeout(() => { checkAndRemoveCollision(key); }, 15);
+        delete chunkMeshes[key].mesh;
+      }
+      chunkMeshes[key] = { density: density };
+      updateChunkMesh(chunkCoord, worldID);
+    }
+
+    let currentChunk = worldToChunk(camera.position);
+    const moveState = { forward: false, backward: false, left: false, right: false };
+    let pitch = 0, yaw = 0;
+    let controlMode = 'character';
+    let eActionInterval = null;
+    let qActionInterval = null;
+    let eActionTimeout = null;
+    let qActionTimeout = null;
+
+    renderer.domElement.addEventListener('click', () => renderer.domElement.requestPointerLock());
+    document.addEventListener('mousemove', (event) => {
+      if (document.pointerLockElement === renderer.domElement) {
+        yaw -= event.movementX * 0.002;
+        const epsilon = 0.01;
+        if (controlMode === 'camera') {
+          pitch = Math.max(-Math.PI/2 + epsilon, Math.min(Math.PI/2 - epsilon, pitch - event.movementY * 0.002));
+        } else {
+          pitch = Math.max(-Math.PI/2 + epsilon, Math.min(Math.PI/2 - epsilon, pitch + event.movementY * 0.002));
+        }
+      }
+    });
+
+    document.addEventListener('keydown', async (event) => {
+      switch (event.code) {
+        case 'KeyW': moveState.forward = true; break;
+        case 'KeyS': moveState.backward = true; break;
+        case 'KeyA': moveState.left = true; break;
+        case 'KeyD': moveState.right = true; break;
+        case 'KeyT':
+            controlMode = (controlMode === 'character') ? 'camera' : 'character';
+            moveState.forward = false;
+            moveState.backward = false;
+            moveState.left = false;
+            moveState.right = false;
+            break;
+        case 'KeyE': {
+          if (!eActionInterval && !eActionTimeout) {
+            const dir = new THREE.Vector3();
+            camera.getWorldDirection(dir);
+            const pos = camera.position.clone().add(dir.multiplyScalar(85));
+            await applyDensitySphere(pos, actionRadius, 1);
+            eActionTimeout = setTimeout(() => {
+              eActionInterval = setInterval(async () => {
+                const dir = new THREE.Vector3();
+                camera.getWorldDirection(dir);
+                const pos = camera.position.clone().add(dir.multiplyScalar(85));
+                await applyDensitySphere(pos, actionRadius, 1);
+              }, actionTime);
+              eActionTimeout = null;
+            }, delayBeforeInterval);
+          }
+          break;
+        }
+        case 'KeyQ': {
+          if (!qActionInterval && !qActionTimeout) {
+            const raycaster = new THREE.Raycaster();
+            raycaster.set(camera.position, camera.getWorldDirection(new THREE.Vector3()).normalize());
+            const intersects = raycaster.intersectObjects(Object.values(chunkMeshes).map(c => c.mesh).filter(m => m), true);
+            if (intersects.length > 0) {
+              const pos = intersects[0].point;
+              await applyDensitySphere(pos, actionRadius, -1);
+            }
+            qActionTimeout = setTimeout(() => {
+              qActionInterval = setInterval(async () => {
+                const raycaster = new THREE.Raycaster();
+                raycaster.set(camera.position, camera.getWorldDirection(new THREE.Vector3()).normalize());
+                const intersects = raycaster.intersectObjects(Object.values(chunkMeshes).map(c => c.mesh).filter(m => m), true);
+                if (intersects.length > 0) {
+                  const pos = intersects[0].point;
+                  await applyDensitySphere(pos, actionRadius, -1);
+                }
+              }, actionTime);
+              qActionTimeout = null;
+            }, delayBeforeInterval);
+          }
+          break;
+        }
+        case 'Space': {
+          if (!isJumping) {
+            const jumpData = canJump();
+            if (controlMode === 'character' && characterBody && jumpData.canJump) {
+              let currentVel = characterBody.getLinearVelocity();
+              let horizontalVel = new Ammo.btVector3(currentVel.x(), 0, currentVel.z());
+              characterBody.setLinearVelocity(horizontalVel);
+              Ammo.destroy(horizontalVel);
+              const jumpImpulse = new Ammo.btVector3(0, JUMP_STRENGTH, 0);
+              characterBody.applyImpulse(jumpImpulse, new Ammo.btVector3(0, 0, 0));
+              Ammo.destroy(jumpImpulse);
+              isJumping = true;
+            }
+          }
+          break;
+        }
+        case 'KeyR': {
+          actionRadius += 1;
+          break;
+        }
+        case 'KeyF': {
+          if (actionRadius > 1) {
+            actionRadius -= 1;
+          }
+          break;
+        }
+        case 'Digit1': {
+          shootObject("sphere");
+          break;
+        }
+        case 'Digit2': {
+          shootObject("box");
+          break;
+        }
+        case 'Digit3': {
+          shootObject("cylinder");
+          break;
+        }
+        case 'Digit4': {
+          shootObject("octahedron");
+          break;
+        }
+      }
+    });
+
+    document.addEventListener('keyup', (event) => {
+      switch (event.code) {
+        case 'KeyW': moveState.forward = false; break;
+        case 'KeyS': moveState.backward = false; break;
+        case 'KeyA': moveState.left = false; break;
+        case 'KeyD': moveState.right = false; break;
+        case 'KeyE': {
+          if (eActionInterval) {
+            clearInterval(eActionInterval);
+            eActionInterval = null;
+          }
+          if (eActionTimeout) {
+            clearTimeout(eActionTimeout);
+            eActionTimeout = null;
+          }
+          break;
+        }
+        case 'KeyQ': {
+          if (qActionInterval) {
+            clearInterval(qActionInterval);
+            qActionInterval = null;
+          }
+          if (qActionTimeout) {
+            clearTimeout(qActionTimeout);
+            qActionTimeout = null;
+          }
+          break;
+        }
+        case 'Space': {
+          isJumping = false;
+          break;
+        }
+      }
+    });
+
+    function checkCollisions() {
+      let dispatcher = physicsWorld.getDispatcher();
+      let numManifolds = dispatcher.getNumManifolds();
+
+      for (let i = 0; i < numManifolds; i++) {
+        let contactManifold = dispatcher.getManifoldByIndexInternal(i);
+        let body0 = Ammo.castObject(contactManifold.getBody0(), Ammo.btRigidBody);
+        let body1 = Ammo.castObject(contactManifold.getBody1(), Ammo.btRigidBody);
+
+        const obj0 = getDynamicObjectByBody(body0);
+        const obj1 = getDynamicObjectByBody(body1);
+
+        if (obj0 && obj1) {
+          const isOctahedron0 = obj0.mesh.userData.type === "octahedron";
+          const isOctahedron1 = obj1.mesh.userData.type === "octahedron";
+
+          if ((isOctahedron0 && !isOctahedron1) || (isOctahedron1 && !isOctahedron0)) {
+            let numContacts = contactManifold.getNumContacts();
+            if (numContacts > 0) {
+              if (isOctahedron0) {
+                 removeDynamicObjectByMesh(obj1.mesh);
+              } else {
+                 removeDynamicObjectByMesh(obj0.mesh);
+              }
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    function updatePhysics(deltaTime) {
+      physicsWorld.stepSimulation(deltaTime, 10);
+
+      for (let i = 0; i < dynamicObjects.length; i++) {
+        const obj = dynamicObjects[i];
+        const ms = obj.body.getMotionState();
+        if (ms) {
+          let transform = new Ammo.btTransform();
+          ms.getWorldTransform(transform);
+          const p = transform.getOrigin();
+          const q = transform.getRotation();
+          obj.mesh.position.set(p.x(), p.y(), p.z());
+          obj.mesh.quaternion.set(q.x(), q.y(), q.z(), q.w());
+          Ammo.destroy(transform);
+        }
+      }
+      checkCollisions();
+    }
+
+    function updateCameraPosition() {
+        if (!model || !camera || !capsuleGroup) return;
+
+        const targetPoint = new THREE.Vector3();
+        targetPoint.copy(capsuleGroup.position);
+
+        const distance = cameraOffset.length();
+
+        const camX = targetPoint.x + distance * Math.cos(pitch) * Math.sin(yaw);
+        const camY = targetPoint.y + distance * Math.sin(pitch);
+        const camZ = targetPoint.z + distance * Math.cos(pitch) * Math.cos(yaw);
+
+        camera.position.set(camX, camY, camZ);
+
+        camera.lookAt(targetPoint);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const deltaTime = clock.getDelta();
+      updatePhysics(deltaTime);
+
+      if (mixer) {
+          mixer.update(deltaTime);
+      }
+
+      let playerLoc;
+
+      if (controlMode === 'character' && model && idleAction && runAction && characterBody && capsuleGroup) {
+           let transform = new Ammo.btTransform();
+           characterBody.getMotionState().getWorldTransform(transform);
+           let p = transform.getOrigin();
+           model.position.set(p.x(), p.y() - modelOffsetY, p.z());
+           capsuleGroup.position.set(p.x(), p.y(), p.z());
+           Ammo.destroy(transform);
+           playerLoc = model.position;
+
+           const characterMass = 1;
+           const globalGravityY = -9.81;
+           const desiredEffectiveGravityY = -299;
+           const extraAccelerationY = desiredEffectiveGravityY - globalGravityY;
+           const extraForceY = characterMass * extraAccelerationY;
+           if (extraForceY < 0) {
+               const extraDownwardForce = new Ammo.btVector3(0, extraForceY, 0);
+               characterBody.applyCentralForce(extraDownwardForce);
+               Ammo.destroy(extraDownwardForce);
+           }
+
+           const actualMoveSpeed = moveSpeed;
+           let moveVector = new THREE.Vector3();
+           const cameraForward = new THREE.Vector3();
+           const cameraRight = new THREE.Vector3();
+
+           cameraForward.set(Math.sin(yaw), 0, Math.cos(yaw)).normalize();
+           cameraRight.crossVectors(new THREE.Vector3(0, 1, 0), cameraForward).normalize();
+
+           let isMoving = false;
+           if (moveState.forward) {
+               moveVector.sub(cameraForward);
+               isMoving = true;
+           }
+           if (moveState.backward) {
+               moveVector.add(cameraForward);
+               isMoving = true;
+           }
+           if (moveState.left) {
+                moveVector.sub(cameraRight);
+                isMoving = true;
+           }
+           if (moveState.right) {
+                moveVector.add(cameraRight);
+                isMoving = true;
+           }
+
+           let jumpData = canJump();
+           characterBody.setFriction(jumpData.canJump ? 0.5 : 0.0);
+
+           if (wasInAir && jumpData.canJump) {
+               let currentVel = characterBody.getLinearVelocity();
+               let horizontalVel = new THREE.Vector3(currentVel.x(), 0, currentVel.z());
+               let normal = jumpData.normal;
+               let projectedVel = horizontalVel.projectOnPlane(normal);
+               characterBody.setLinearVelocity(new Ammo.btVector3(projectedVel.x, currentVel.y(), projectedVel.z));
+           }
+           wasInAir = !jumpData.canJump;
+
+           let currentVel = characterBody.getLinearVelocity();
+           let currentHorizontalVel = new THREE.Vector3(currentVel.x(), 0, currentVel.z());
+
+           if (isMoving) {
+               const targetAction = runAction;
+               if (currentAction !== targetAction) {
+                   if (currentAction) currentAction.fadeOut(fadeDuration);
+                   targetAction.reset().fadeIn(fadeDuration).play();
+                   currentAction = targetAction;
+               }
+
+               moveVector.normalize();
+
+               const targetAngle = Math.atan2(moveVector.x, moveVector.z);
+               const currentAngle = model.rotation.y;
+               const deltaAngle = targetAngle - currentAngle;
+               let shortestAngle = Math.atan2(Math.sin(deltaAngle), Math.cos(deltaAngle));
+               const maxRotation = rotationSpeed * deltaTime;
+               const rotationChange = THREE.MathUtils.clamp(shortestAngle, -maxRotation, maxRotation);
+               model.rotation.y += rotationChange;
+
+               let desiredVel = new THREE.Vector3(moveVector.x * actualMoveSpeed, 0, moveVector.z * actualMoveSpeed);
+
+               if (jumpData.canJump) {
+                   let controlStrength = groundControlStrength;
+                   let deltaVel = desiredVel.sub(currentHorizontalVel);
+                   if (jumpData.normal) {
+                       deltaVel.projectOnPlane(jumpData.normal);
+                   }
+                   let force = deltaVel.multiplyScalar(controlStrength * mass);
+                   characterBody.applyCentralForce(new Ammo.btVector3(force.x, 0, force.z));
+               } else {
+                   let controlStrength = airControlStrength;
+                   let deltaVel = desiredVel.sub(currentHorizontalVel);
+                   let force = deltaVel.multiplyScalar(controlStrength * mass);
+                   characterBody.applyCentralForce(new Ammo.btVector3(force.x, 0, force.z));
+               }
+           } else {
+               const targetAction = idleAction;
+               if (currentAction !== targetAction) {
+                   if (currentAction) currentAction.fadeOut(fadeDuration);
+                   targetAction.reset().fadeIn(fadeDuration).play();
+                   currentAction = targetAction;
+               }
+
+               if (jumpData.canJump) {
+                   characterBody.setLinearVelocity(new Ammo.btVector3(0, currentVel.y(), 0));
+               } else {
+                   let dragFactor = 0.98;
+                   characterBody.setLinearVelocity(new Ammo.btVector3(
+                       currentVel.x() * dragFactor,
+                       currentVel.y(),
+                       currentVel.z() * dragFactor
+                   ));
+               }
+           }
+
+           updateCameraPosition();
+      } else {
+          playerLoc = camera.position;
+          const cameraMoveSpeed = 150.0 * deltaTime;
+          const cameraMoveVector = new THREE.Vector3();
+          const forward = new THREE.Vector3();
+          const right = new THREE.Vector3();
+
+          camera.getWorldDirection(forward);
+          right.crossVectors(camera.up, forward).normalize();
+
+          if (moveState.forward) cameraMoveVector.add(forward);
+          if (moveState.backward) cameraMoveVector.sub(forward);
+          if (moveState.left) cameraMoveVector.add(right);
+          if (moveState.right) cameraMoveVector.sub(right);
+
+          camera.position.addScaledVector(cameraMoveVector, cameraMoveSpeed);
+
+          const camEuler = new THREE.Euler(pitch, yaw, 0, 'YXZ');
+          camera.quaternion.setFromEuler(camEuler);
+      }
+
+      const newChunk = worldToChunk(playerLoc);
+      if (newChunk.x !== currentChunk.x || newChunk.y !== currentChunk.y || newChunk.z !== currentChunk.z) {
+        currentChunk = newChunk;
+        const chunkCenter = {
+          x: currentChunk.x * CubeSize + CubeSize / 2,
+          y: currentChunk.y * CubeSize + CubeSize / 2,
+          z: currentChunk.z * CubeSize + CubeSize / 2
+        };
+        const lightOffset = { x: 100, y: 200, z: 100 };
+        directionalLight.position.set(
+          chunkCenter.x + lightOffset.x,
+          chunkCenter.y + lightOffset.y,
+          chunkCenter.z + lightOffset.z
+        );
+        const currentLoc = { x: playerLoc.x, y: playerLoc.y, z: playerLoc.z };
+        updateChunksSphere(currentLoc, worldID, viewRadius).catch(console.error);
+      }
+
+      material.uniforms.directionalLightDirection.value.copy(directionalLight.position).normalize();
+
+      renderer.render(scene, camera);
+    }
+
+    function initApp() {
+      initPhysics();
+
+      const loader = new THREE.GLTFLoader();
+      loader.load('https://threejs.org/examples/models/gltf/Xbot.glb', async function (gltf) {
+          model = gltf.scene;
+          model.scale.setScalar(CHAR_SIZE);
+          model.traverse(function (object) {
+              if (object.isMesh) object.castShadow = true;
+          });
+
+          const capsuleTotalHeight = characterHeight + 2 * characterRadius;
+          const initialX = 0;
+          const initialZ = 0;
+          const initialY = terrainHeight(initialX, initialZ) + capsuleTotalHeight / 2 + 30;
+          const initialPosVec = new THREE.Vector3(initialX, initialY, initialZ);
+
+          mixer = new THREE.AnimationMixer(model);
+          const idleClip = THREE.AnimationClip.findByName(gltf.animations, 'idle');
+          const runClip = THREE.AnimationClip.findByName(gltf.animations, 'run');
+
+          idleAction = mixer.clipAction(idleClip);
+          if (runClip) {
+              runAction = mixer.clipAction(runClip);
+          } else {
+              runAction = mixer.clipAction(idleClip);
+          }
+          currentChunk = worldToChunk(initialPosVec);
+          const playerLoc = { x: initialPosVec.x, y: initialPosVec.y, z: initialPosVec.z };
+          await opfsReady;
+          await updateChunksSphere(playerLoc, worldID, viewRadius);
+
+          scene.add(model);
+          model.position.set(initialPosVec.x, initialPosVec.y - modelOffsetY, initialPosVec.z);
+
+          const characterShape = new Ammo.btCapsuleShape(characterRadius, characterHeight);
+          const transform = new Ammo.btTransform();
+          transform.setIdentity();
+          transform.setOrigin(new Ammo.btVector3(initialPosVec.x, initialPosVec.y, initialPosVec.z));
+          const localInertia = new Ammo.btVector3(0, 0, 0);
+          characterShape.calculateLocalInertia(mass, localInertia);
+          const motionState = new Ammo.btDefaultMotionState(transform);
+          const rbInfo = new Ammo.btRigidBodyConstructionInfo(mass, motionState, characterShape, localInertia);
+          characterBody = new Ammo.btRigidBody(rbInfo);
+          characterBody.setFriction(0.5);
+          characterBody.setActivationState(4);
+          characterBody.setAngularFactor(new Ammo.btVector3(0, 1, 0));
+          physicsWorld.addRigidBody(characterBody);
+          Ammo.destroy(transform);
+          Ammo.destroy(localInertia);
+          Ammo.destroy(rbInfo);
+
+          capsuleGroup = new THREE.Group();
+          capsuleGroup.position.set(initialPosVec.x, initialPosVec.y, initialPosVec.z);
+
+          currentAction = idleAction;
+          currentAction.play();
+
+          updateCameraPosition();
+
+          animate();
+      }, undefined, function (error) {
+          console.error('Error loading GLTF model:', error);
+          (async () => {
+              await opfsReady;
+              const playerLoc = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
+              await updateChunksSphere(playerLoc, worldID, viewRadius);
+              animate();
+          })();
+      });
+      if (!model) {
+         (async function initialLoadFallback() {
+           await opfsReady;
+           //await delkeys();
+           const playerLoc = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
+           await updateChunksSphere(playerLoc, worldID, viewRadius);
+           if (!model) {
+               animate();
+           }
+         })();
+      }
+    }
+    initApp();
+  </script>
+</body>
+</html>
